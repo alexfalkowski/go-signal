@@ -49,11 +49,31 @@ func Decorate(decorators ...any) Option {
 	}
 }
 
+// BeforeRegister adds setup functions that run during [NewApp], before any
+// [Register] functions. Dig resolves their dependencies as needed. Functions
+// run in the order they were added to this phase, even across modules.
+func BeforeRegister(functions ...any) Option {
+	return func(o *options) {
+		o.beforeRegister = append(o.beforeRegister, functions...)
+	}
+}
+
 // Register adds setup functions whose parameters are resolved by Dig. They run
-// in registration order during NewApp, before lifecycle start hooks execute.
+// in registration order during [NewApp], between [BeforeRegister] and
+// [AfterRegister] functions.
 func Register(functions ...any) Option {
 	return func(o *options) {
-		o.functions = append(o.functions, functions...)
+		o.register = append(o.register, functions...)
+	}
+}
+
+// AfterRegister adds setup functions that run during [NewApp], after all
+// [Register] functions succeed and before lifecycle startup. Dig resolves
+// their dependencies as needed. Functions run in the order they were added to
+// this phase, even across modules.
+func AfterRegister(functions ...any) Option {
+	return func(o *options) {
+		o.afterRegister = append(o.afterRegister, functions...)
 	}
 }
 
@@ -88,9 +108,11 @@ func RootCause(err error) error {
 }
 
 type options struct {
-	constructors []any
-	decorators   []any
-	functions    []any
-	startTimeout time.Duration
-	stopTimeout  time.Duration
+	constructors   []any
+	decorators     []any
+	beforeRegister []any
+	register       []any
+	afterRegister  []any
+	startTimeout   time.Duration
+	stopTimeout    time.Duration
 }

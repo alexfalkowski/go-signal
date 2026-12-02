@@ -21,8 +21,11 @@ execution. Construct a fresh application for each command or retry.
 ## Construction and registration
 
 `NewApp` registers Dig constructors and decorators before it runs setup
-functions. Dig recovers panics in constructors, decorators, and setup functions
-as initialization errors. Acquire resources in start hooks so construction
+functions. Setup runs in `BeforeRegister`, `Register`, and `AfterRegister` order
+across modules, and preserves registration order within each phase. Dig resolves
+callback dependencies on demand. Construction stops at the first error. Dig
+recovers panics in constructors, decorators, and setup functions as
+initialization errors. Acquire resources in start hooks so construction
 failures leave no running workers or open resources. Register all hooks with
 `Lifecycle.Append` during setup, before calling `Run` or `Serve`. `Append`
 requires serial use.

@@ -18,8 +18,13 @@ import (
 func TestNewAppBuildsBeforeStarting(t *testing.T) {
 	t.Parallel()
 
-	events := make([]string, 0, 3)
+	events := make([]string, 0, 6)
 	app, err := signal.NewApp(signal.Module(
+		signal.AfterRegister(func(c *config) {
+			require.Equal(t, "custom", c.value)
+
+			events = append(events, "after register")
+		}),
 		signal.Register(func(p componentParams) {
 			require.Equal(t, "custom", p.Config.value)
 			require.Nil(t, p.Logger)
@@ -39,6 +44,16 @@ func TestNewAppBuildsBeforeStarting(t *testing.T) {
 				},
 			})
 		}),
+		signal.Module(
+			signal.BeforeRegister(func(c *config) {
+				require.Equal(t, "custom", c.value)
+
+				events = append(events, "before first")
+			}),
+		),
+		signal.BeforeRegister(func() {
+			events = append(events, "before second")
+		}),
 		signal.Decorate(func(c *customConfig) *config {
 			return c.config
 		}),
@@ -56,10 +71,10 @@ func TestNewAppBuildsBeforeStarting(t *testing.T) {
 		}),
 	))
 	require.NoError(t, err)
-	require.Equal(t, []string{"register"}, events)
+	require.Equal(t, []string{"before first", "before second", "register", "after register"}, events)
 
 	require.NoError(t, app.Run(t.Context()))
-	require.Equal(t, []string{"register", "start", "stop"}, events)
+	require.Equal(t, []string{"before first", "before second", "register", "after register", "start", "stop"}, events)
 }
 
 func TestNewAppReturnsInitializationErrors(t *testing.T) {
@@ -87,8 +102,18 @@ func TestNewAppReturnsInitializationErrors(t *testing.T) {
 			signal.Register(func(*config) {
 			}),
 		}},
+		{name: "before registration", opts: []signal.Option{
+			signal.BeforeRegister(func() error {
+				return want
+			}),
+		}},
 		{name: "registration", opts: []signal.Option{
 			signal.Register(func() error {
+				return want
+			}),
+		}},
+		{name: "after registration", opts: []signal.Option{
+			signal.AfterRegister(func() error {
 				return want
 			}),
 		}},
@@ -96,10 +121,16 @@ func TestNewAppReturnsInitializationErrors(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			app, err := signal.NewApp(tc.opts...)
+			var ranAfter bool
+			opts := tc.opts
+			opts = append(opts, signal.AfterRegister(func() {
+				ranAfter = true
+			}))
+			app, err := signal.NewApp(opts...)
 			require.Nil(t, app)
 			require.ErrorIs(t, err, want)
 			require.ErrorIs(t, signal.RootCause(err), want)
+			require.False(t, ranAfter, "after-registration callback ran after an initialization error")
 		})
 	}
 }
