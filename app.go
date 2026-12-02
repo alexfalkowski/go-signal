@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os/signal"
+	"slices"
 	"time"
 
 	"github.com/alexfalkowski/go-signal/v2/internal/lifecycle"
@@ -12,10 +13,11 @@ import (
 	"go.uber.org/dig"
 )
 
-// NewApp registers constructors and decorators, then runs setup functions. It
-// returns initialization errors directly. Dig recovers panics in constructors,
-// decorators, and setup functions. Resource acquisition belongs in start hooks
-// so initialization failures do not leave running resources behind.
+// NewApp registers constructors and decorators, then runs [BeforeRegister],
+// [Register], and [AfterRegister] functions in that order. It stops at the
+// first initialization error and returns it directly. Dig recovers panics in
+// constructors, decorators, and setup functions. Resource acquisition belongs
+// in start hooks so initialization failures do not leave running resources behind.
 func NewApp(opts ...Option) (*App, error) {
 	o := options{startTimeout: 15 * time.Second, stopTimeout: 15 * time.Second}
 	for _, opt := range opts {
@@ -54,7 +56,7 @@ func NewApp(opts ...Option) (*App, error) {
 		}
 	}
 
-	for _, function := range o.functions {
+	for _, function := range slices.Concat(o.beforeRegister, o.register, o.afterRegister) {
 		if err := container.Invoke(function); err != nil {
 			return nil, err
 		}

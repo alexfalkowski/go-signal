@@ -1,9 +1,9 @@
 // Package signal constructs applications and coordinates their startup and shutdown.
 //
 // NewApp registers constructors and decorators with Dig, then executes setup
-// functions supplied through Register. Setup functions receive Lifecycle to
-// register Hook callbacks. Resource acquisition belongs in OnStart, and OnStop
-// releases resources in reverse startup order.
+// functions in BeforeRegister, Register, and AfterRegister order. Setup
+// functions receive Lifecycle to register Hook callbacks. Resource acquisition
+// belongs in OnStart, and OnStop releases resources in reverse startup order.
 //
 // App.Run starts and stops a short-lived command; App.Serve waits for
 // cancellation, an OS signal, or an application-local shutdown request.

@@ -42,6 +42,9 @@ Import `github.com/alexfalkowski/go-signal/v2`. See the
 Dig supports `signal.In`, `signal.Out`, optional dependencies, and value groups.
 All constructors are registered before decorators and setup functions. Unused
 constructors are not called. `Module` combines options without creating scopes.
+Use `BeforeRegister` for prerequisites that must finish before any `Register`
+function runs, and `AfterRegister` for work that depends on registration having
+finished. These phases run during `NewApp` and stop on the first error.
 Construction panics become initialization errors. Hooks also recover panics;
 match them with `errors.Is(err, signal.ErrRecovered)`.
 
