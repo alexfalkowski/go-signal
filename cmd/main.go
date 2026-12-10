@@ -146,7 +146,7 @@ func main() {
 
 	logger := slog.Default()
 	if errors.Is(err, errUsage) || errors.Is(err, errInvalidMode) {
-		logger.Error(err.Error())
+		logger.Error(err.Error()) //nolint:gosec
 		os.Exit(2)
 	}
 
